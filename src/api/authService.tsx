@@ -81,4 +81,13 @@ export const authService = {
       throw new Error(errorMessage(e));
     }
   },
+
+  // Borra la cuenta y todos sus datos en el backend.
+  deleteMe: async (): Promise<void> => {
+    try {
+      await client.delete('/auth/me');
+    } catch (e) {
+      throw new Error(errorMessage(e));
+    }
+  },
 };

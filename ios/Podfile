@@ -54,5 +54,22 @@ target 'Ahora' do
       mac_catalyst_enabled: false
       # :ccache_enabled => true
     )
+
+    # fmt 11.0.2 es la versión exacta que fija React Native 0.82, y su
+    # comprobación en tiempo de compilación de FMT_STRING resta punteros de dos
+    # objetos distintos; el clang de Xcode 26 ya no lo acepta como expresión
+    # constante y el pod no compila. Upstream lo arregló en fmt 11.1, pero
+    # React-Core pide `fmt (= 11.0.2)`, así que no podemos subir la versión:
+    # apagamos su detección de consteval, con lo que el formato se valida en
+    # tiempo de ejecución igual que hace fmt en C++17.
+    fmt_base = File.join(__dir__, 'Pods/fmt/include/fmt/base.h')
+    if File.exist?(fmt_base)
+      original = File.read(fmt_base)
+      patched = original.gsub(/^\#  define FMT_USE_CONSTEVAL 1$/, '#  define FMT_USE_CONSTEVAL 0')
+      if patched != original
+        File.write(fmt_base, patched)
+        Pod::UI.puts 'fmt: consteval desactivado para Xcode 26'.green
+      end
+    end
   end
 end

@@ -48,7 +48,7 @@ export default function AuthScreen({navigation, route}: any) {
       });
       setStep('code');
       // En dev con driver stub el backend devuelve el código para probar.
-      if (res.devCode) setHint(`Dev: ${res.devCode}`);
+      if (__DEV__ && res.devCode) setHint(`Dev: ${res.devCode}`);
     } catch (e: any) {
       Alert.alert(en ? 'Could not send' : 'No se pudo enviar', e?.message || 'Error');
     } finally {
@@ -122,6 +122,7 @@ export default function AuthScreen({navigation, route}: any) {
                 </Button>
               </View>
 
+              {SSO_ENABLED && (<>
               <View style={styles.divider}>
                 <View style={styles.line} />
                 <Text style={styles.dividerText}>{en ? 'or continue with' : 'o continúa con'}</Text>
@@ -133,6 +134,7 @@ export default function AuthScreen({navigation, route}: any) {
                 <SocialButton icon="google" label="Google" />
               </View>
               <Text style={styles.soon}>{en ? 'SSO coming soon' : 'SSO próximamente'}</Text>
+              </>)}
             </>
           ) : (
             <>
@@ -170,6 +172,10 @@ export default function AuthScreen({navigation, route}: any) {
     </Sky>
   );
 }
+
+// Apple/Google todavía no funcionan: escondidos hasta conectarlos, porque la
+// revisión de Apple rechaza botones que no hacen nada.
+const SSO_ENABLED = false;
 
 function SocialButton({icon, label}: {icon: 'apple' | 'google'; label: string}) {
   return (

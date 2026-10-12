@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TextInput,
   Alert,
+  Linking,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Sky} from '../components/Sky';
@@ -14,6 +15,7 @@ import {Icon} from '../components/Icon';
 import {colors, font, shadow} from '../theme';
 import {useAuth} from '../context/AuthContext';
 import {Locale} from '../i18n';
+import {PRIVACY_URL, TERMS_URL} from '../api/client';
 
 // Ajustes. Vive detrás del icono de la rueda del Dashboard (antes había una
 // campana que abría los avisos in-app; ver DashboardScreen).
@@ -24,7 +26,7 @@ const LANGUAGES: {key: Locale; label: string}[] = [
 
 export default function SettingsScreen({navigation}: any) {
   const insets = useSafeAreaInsets();
-  const {locale, setLocale, user, updateProfile} = useAuth();
+  const {locale, setLocale, user, updateProfile, deleteAccount} = useAuth();
   const en = locale === 'en';
 
   // Perfil editable. Se rellena con lo que ya hay y solo se envía al guardar.
@@ -65,6 +67,33 @@ export default function SettingsScreen({navigation}: any) {
     } finally {
       setSaving(false);
     }
+  };
+
+  // Apple exige que la cuenta se pueda borrar desde la propia app.
+  const [deleting, setDeleting] = useState(false);
+  const confirmDelete = () => {
+    Alert.alert(
+      en ? 'Delete your account?' : '¿Eliminar tu cuenta?',
+      en
+        ? 'Your profile, progress, tasks and conversations will be deleted forever. This cannot be undone.'
+        : 'Se borrarán para siempre tu perfil, tu progreso, tus tareas y tus conversaciones. No se puede deshacer.',
+      [
+        {text: en ? 'Cancel' : 'Cancelar', style: 'cancel'},
+        {
+          text: en ? 'Delete' : 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await deleteAccount();
+            } catch (e: any) {
+              setDeleting(false);
+              Alert.alert(en ? 'Could not delete' : 'No se pudo eliminar', e?.message || 'Error');
+            }
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -174,6 +203,40 @@ export default function SettingsScreen({navigation}: any) {
           );
         })}
       </View>
+
+      <Text style={[styles.h1, {marginTop: 34}]}>{en ? 'About' : 'Información'}</Text>
+      <View style={[styles.card, {marginTop: 16}]}>
+        <Pressable
+          testID="settings-privacy"
+          onPress={() => Linking.openURL(PRIVACY_URL)}
+          style={({pressed}) => [styles.row, pressed && styles.rowPressed]}>
+          <Text style={[styles.rowLabel, {color: colors.inkSoft}]}>
+            {en ? 'Privacy policy' : 'Política de privacidad'}
+          </Text>
+          <Icon name="arrowRight" size={19} color={colors.earth} />
+        </Pressable>
+        <Pressable
+          testID="settings-terms"
+          onPress={() => Linking.openURL(TERMS_URL)}
+          style={({pressed}) => [styles.row, styles.rowBorder, pressed && styles.rowPressed]}>
+          <Text style={[styles.rowLabel, {color: colors.inkSoft}]}>
+            {en ? 'Terms of use' : 'Términos de uso'}
+          </Text>
+          <Icon name="arrowRight" size={19} color={colors.earth} />
+        </Pressable>
+      </View>
+
+      <Pressable
+        testID="settings-delete-account"
+        disabled={deleting}
+        onPress={confirmDelete}
+        style={({pressed}) => [styles.delete, pressed && {opacity: 0.6}]}>
+        <Text style={styles.deleteText}>
+          {deleting
+            ? en ? 'Deleting…' : 'Eliminando…'
+            : en ? 'Delete account' : 'Eliminar cuenta'}
+        </Text>
+      </Pressable>
     </Sky>
   );
 }
@@ -237,6 +300,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
     marginBottom: 6,
   },
+  delete: {marginTop: 34, alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 20},
+  deleteText: {fontFamily: font.body, fontSize: 15.5, fontWeight: '600', color: '#B4473A'},
   readonly: {
     fontFamily: font.body,
     fontSize: 16,

@@ -44,6 +44,7 @@ interface AuthContextValue {
   setUser: (u: AuthUser) => void;
   setLocale: (l: Locale) => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
 }
 
@@ -165,6 +166,19 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
     ]);
   }, []);
 
+  // Eliminar la cuenta: el backend borra el usuario y todo lo suyo (también
+  // este teléfono), así que aquí solo queda cerrar la sesión local.
+  const deleteAccount = useCallback(async () => {
+    await authService.deleteMe();
+    setAuthToken(null);
+    setUserState(null);
+    setToken(null);
+    await Promise.all([
+      AsyncStorage.removeItem(TOKEN_KEY),
+      AsyncStorage.removeItem(USER_KEY),
+    ]);
+  }, []);
+
   // Push: con la sesión abierta, registramos el teléfono y escuchamos.
   //
   // Aquí NO se pide permiso (`pedir` va en false): si ya está concedido se
@@ -197,9 +211,10 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
       setUser,
       setLocale,
       logout,
+      deleteAccount,
       completeOnboarding,
     }),
-    [user, token, loading, onboardingSeen, localeActivo, requestCode, verifyCode, updateProfile, setUser, setLocale, logout, completeOnboarding],
+    [user, token, loading, onboardingSeen, localeActivo, requestCode, verifyCode, updateProfile, setUser, setLocale, logout, deleteAccount, completeOnboarding],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

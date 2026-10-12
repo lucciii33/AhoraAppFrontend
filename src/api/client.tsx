@@ -15,8 +15,15 @@ const PORT = 8000;
 // Déjalo en '' para volver a simulador / emulador.
 const LAN_IP = '192.168.1.174';
 
+// Servidor publicado (https). Es el que usan las versiones de TestFlight y
+// App Store: en ellas `__DEV__` es false. Rellenar al desplegar el backend,
+// sin barra final. Ej: 'https://ahora-api.herokuapp.com'
+const PROD_URL = '';
+
 // Android emulador: 10.0.2.2 es su atajo al "localhost" de la máquina anfitriona.
-const HOST = LAN_IP
+export const HOST = !__DEV__
+  ? PROD_URL
+  : LAN_IP
   ? `http://${LAN_IP}:${PORT}`
   : Platform.OS === 'android'
   ? `http://10.0.2.2:${PORT}`
@@ -27,6 +34,10 @@ const client = axios.create({
   headers: {'Content-Type': 'application/json'},
   timeout: 60000,
 });
+
+// Textos legales: los sirve el backend (ver ahora-backend/backend/public/legal).
+export const PRIVACY_URL = `${HOST}/privacidad`;
+export const TERMS_URL = `${HOST}/terminos`;
 
 export function setAuthToken(token: string | null) {
   if (token) {
