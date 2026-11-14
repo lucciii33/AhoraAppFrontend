@@ -1,0 +1,93 @@
+appId: com.ahora
+tags:
+  - smoke
+---
+# Que cada pantalla abra y que cada "atrás" vuelva a donde debe.
+- runFlow: ../subflows/login.yaml
+
+# Pestañas
+- tapOn:
+    id: 'tab-home'
+- assertVisible:
+    id: 'screen-home'
+- tapOn:
+    id: 'tab-lesson'
+- assertVisible:
+    id: 'screen-lesson'
+- extendedWaitUntil:
+    visible:
+      id: 'lesson-title'
+    timeout: 10000
+- tapOn:
+    id: 'tab-chat'
+- assertVisible:
+    id: 'screen-chat'
+- tapOn:
+    id: 'tab-dashboard'
+- assertVisible:
+    id: 'screen-dashboard'
+
+# Racha → Devocionales → atrás → atrás
+- tapOn:
+    id: 'dashboard-quick-racha'
+- assertVisible:
+    id: 'screen-streak'
+- tapOn:
+    id: 'streak-see-all'
+- assertVisible:
+    id: 'screen-devocionales'
+- tapOn:
+    id: 'devocionales-back'
+- assertVisible:
+    id: 'screen-streak'
+- tapOn:
+    id: 'streak-back'
+- assertVisible:
+    id: 'screen-dashboard'
+
+# Biblioteca: abrir un devocional desde "Ver todo"
+- tapOn:
+    id: 'dashboard-see-all'
+- assertVisible:
+    id: 'screen-devocionales'
+- tapOn:
+    id: 'devocionales-item-.*'
+    index: 0
+- assertVisible:
+    id: 'screen-lesson'
+- assertVisible:
+    id: 'lesson-title'
+- tapOn:
+    id: 'lesson-back'
+- assertVisible:
+    id: 'screen-devocionales'
+- tapOn:
+    id: 'devocionales-back'
+
+# Historial del Compañero
+- tapOn:
+    id: 'tab-chat'
+- tapOn:
+    id: 'chat-list'
+- assertVisible:
+    id: 'screen-chats'
+- tapOn:
+    id: 'chats-back'
+- assertVisible:
+    id: 'screen-chat'
+- tapOn:
+    id: 'chat-back'
+- assertVisible:
+    id: 'screen-home'
+
+# Ajustes
+- tapOn:
+    id: 'tab-dashboard'
+- tapOn:
+    id: 'dashboard-settings'
+- assertVisible:
+    id: 'screen-settings'
+- tapOn:
+    id: 'settings-back'
+- assertVisible:
+    id: 'screen-dashboard'

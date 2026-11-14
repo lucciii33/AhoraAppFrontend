@@ -1,0 +1,34 @@
+appId: com.ahora
+# Borra la cuenta: fuera de la corrida diaria del CI, que usa una cuenta fija.
+tags:
+  - smoke
+  - crea-usuario
+---
+# Requisito de App Store: la cuenta se puede borrar desde la app.
+- runFlow: ../subflows/login.yaml
+- tapOn:
+    id: 'dashboard-settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-delete-account'
+
+# Cancelar no borra nada.
+- tapOn:
+    id: 'settings-delete-account'
+- assertVisible: '¿Eliminar tu cuenta?'
+- tapOn: 'Cancelar'
+- assertVisible:
+    id: 'screen-settings'
+
+# Confirmar borra y saca a la bienvenida.
+- tapOn:
+    id: 'settings-delete-account'
+- tapOn: 'Eliminar'
+- extendedWaitUntil:
+    visible:
+      id: 'screen-welcome'
+    timeout: 15000
+- stopApp
+- launchApp
+- assertVisible:
+    id: 'screen-welcome'

@@ -1,4 +1,7 @@
-appId: org.reactjs.native.example.Ahora
+appId: com.ahora
+# Crea una cuenta nueva: fuera de la corrida diaria del CI.
+tags:
+  - crea-usuario
 ---
 - clearState
 - launchApp

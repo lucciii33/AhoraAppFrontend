@@ -1,0 +1,57 @@
+appId: com.ahora
+tags:
+  - smoke
+---
+- runFlow: ../subflows/login.yaml
+
+# La tarjeta de tarea del panel lleva a Hoy, bajando hasta la tarea.
+- assertVisible:
+    id: 'dashboard-task'
+- tapOn:
+    id: 'dashboard-task'
+- assertVisible:
+    id: 'screen-home'
+- assertVisible: '0/5'
+
+- tapOn:
+    id: 'home-task-input'
+- inputText: 'Prueba E2E de la tarea'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'home-mark-tarea'
+- tapOn:
+    id: 'home-mark-tarea'
+- assertVisible:
+    id: 'home-station-tarea-done'
+- assertNotVisible:
+    id: 'home-mark-tarea'
+
+# Oración de la mañana, arriba del todo.
+- scrollUntilVisible:
+    element:
+      id: 'home-mark-oracion'
+    direction: UP
+- tapOn:
+    id: 'home-mark-oracion'
+- assertVisible:
+    id: 'home-station-oracion-done'
+- assertVisible: '2/5'
+
+# Lo marcado se guardó en el backend: sobrevive a reiniciar la app.
+- stopApp
+- launchApp
+- tapOn:
+    id: 'tab-home'
+- assertVisible: '2/5'
+- assertVisible:
+    id: 'home-station-oracion-done'
+- scrollUntilVisible:
+    element:
+      id: 'home-station-tarea-done'
+- assertVisible: 'Prueba E2E de la tarea'
+
+# El primer día con actividad cuenta para la racha.
+- tapOn:
+    id: 'tab-dashboard'
+- assertVisible: '1 días de camino'

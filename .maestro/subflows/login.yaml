@@ -1,0 +1,61 @@
+appId: com.ahora
+---
+# Deja la app en el panel con una sesión abierta. Tiene dos modos:
+#
+# · En local (sin E2E_EMAIL): borra el estado y entra con una cuenta nueva en
+#   cada flujo, así cada uno empieza limpio (racha 0, sin conversaciones).
+#
+# · En el CI (`-e E2E_EMAIL=ci@ahora.app`): usa SIEMPRE la misma cuenta, que
+#   ya existe en la base de pruebas, y NO borra el estado. El primer flujo
+#   inicia sesión y los siguientes reusan esa sesión; login-logout.yaml, el
+#   último, es el que la cierra.
+#
+# El código se lee de la pista `auth-dev-code` que la app pinta en dev, en vez
+# de pedir otro a la API como hace register.yaml: el backend limita
+# request-code a 10 por IP cada 15 min.
+- runFlow:
+    when:
+      true: ${typeof E2E_EMAIL === 'undefined' || !E2E_EMAIL}
+    commands:
+      - clearState
+- launchApp
+
+# Arranca en la bienvenida (sin sesión) o directo en el panel (con sesión).
+- extendedWaitUntil:
+    visible:
+      id: 'screen-(welcome|dashboard)'
+    timeout: 20000
+
+- runFlow:
+    when:
+      visible:
+        id: 'welcome-login'
+    commands:
+      - tapOn:
+          id: 'welcome-login'
+      - assertVisible:
+          id: 'screen-auth-email'
+      - evalScript: "${output.email = (typeof E2E_EMAIL !== 'undefined' && E2E_EMAIL) ? E2E_EMAIL : 'e2e-' + Date.now() + '@ahora.app'}"
+      - tapOn:
+          id: 'auth-email-input'
+      - inputText: ${output.email}
+      - tapOn:
+          id: 'auth-send-code'
+      - extendedWaitUntil:
+          visible:
+            id: 'auth-dev-code'
+          timeout: 15000
+      - copyTextFrom:
+          id: 'auth-dev-code'
+      # La pista es "Dev: 123456": nos quedamos con los dígitos.
+      - evalScript: ${output.code = maestro.copiedText.replace(/\D/g, '')}
+      - tapOn:
+          id: 'auth-code-input'
+      - inputText: ${output.code}
+      - tapOn:
+          id: 'auth-verify'
+
+- extendedWaitUntil:
+    visible:
+      id: 'screen-dashboard'
+    timeout: 15000

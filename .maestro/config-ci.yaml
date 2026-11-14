@@ -1,0 +1,19 @@
+# Corrida diaria del CI (.github/workflows/tests-diarios.yml).
+#
+# Todos los flujos usan la misma cuenta fija (E2E_EMAIL) y comparten la
+# sesión: el primero la abre y login-logout, el último, la cierra. Quedan
+# fuera los que crean o borran cuentas (tag crea-usuario) y el Compañero,
+# que llama a la IA de verdad (tag ia).
+#
+#   maestro test --config .maestro/config-ci.yaml \
+#     --exclude-tags crea-usuario,ia -e E2E_EMAIL=ci@ahora.app .maestro/flows
+flows:
+  - '*'
+
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - daily-path   # primero: necesita el día en 0/5
+    - navigation
+    - settings
+    - login-logout # último: cierra la sesión

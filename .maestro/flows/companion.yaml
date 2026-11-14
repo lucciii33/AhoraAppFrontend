@@ -1,0 +1,35 @@
+appId: com.ahora
+# Llama de verdad a Claude desde el backend: tarda y cuesta. Se puede dejar
+# fuera con `--exclude-tags ia`.
+tags:
+  - ia
+---
+- runFlow: ../subflows/login.yaml
+- tapOn:
+    id: 'tab-chat'
+- assertVisible:
+    id: 'screen-chat'
+
+- tapOn:
+    id: 'chat-input'
+- inputText: 'Hoy me siento cansado, ¿me acompañas?'
+- tapOn:
+    id: 'chat-send'
+
+# Mi mensaje sale al momento; la respuesta llega cuando conteste el modelo.
+- assertVisible:
+    id: 'chat-message-user-.*'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-message-bot-.*'
+    timeout: 90000
+- assertNotVisible:
+    id: 'chat-error'
+
+# La conversación queda en el historial.
+- tapOn:
+    id: 'chat-list'
+- assertVisible:
+    id: 'screen-chats'
+- assertVisible:
+    id: 'chats-item-.*'

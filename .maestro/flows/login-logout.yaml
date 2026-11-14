@@ -1,0 +1,29 @@
+appId: com.ahora
+tags:
+  - smoke
+---
+- runFlow: ../subflows/login.yaml
+
+# La sesión sobrevive a cerrar y abrir la app.
+- stopApp
+- launchApp
+- assertVisible:
+    id: 'screen-dashboard'
+
+# Cancelar no cierra la sesión.
+- tapOn:
+    id: 'dashboard-logout'
+- tapOn: 'Cancelar'
+- assertVisible:
+    id: 'screen-dashboard'
+
+# Confirmar sí, y al relanzar sigue fuera.
+- tapOn:
+    id: 'dashboard-logout'
+- tapOn: 'Cerrar sesión'
+- assertVisible:
+    id: 'screen-welcome'
+- stopApp
+- launchApp
+- assertVisible:
+    id: 'screen-welcome'

@@ -8,6 +8,9 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
+    "test:coverage": "jest --coverage",
+    "e2e": "maestro test .maestro",
+    "e2e:smoke": "maestro test --include-tags smoke .maestro",
     "postinstall": "patch-package"
   },
   "dependencies": {
@@ -39,6 +42,7 @@
     "@react-native/eslint-config": "0.82.0",
     "@react-native/metro-config": "0.82.0",
     "@react-native/typescript-config": "0.82.0",
+    "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.13",
     "@types/react": "^19.1.1",
     "@types/react-native-vector-icons": "^6.4.18",

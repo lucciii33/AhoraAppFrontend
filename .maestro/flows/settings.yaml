@@ -1,0 +1,51 @@
+appId: com.ahora
+tags:
+  - smoke
+---
+- runFlow: ../subflows/login.yaml
+- tapOn:
+    id: 'dashboard-settings'
+- assertVisible:
+    id: 'screen-settings'
+
+# Editar el nombre y guardar.
+- tapOn:
+    id: 'settings-firstname-input'
+- eraseText: 60
+- inputText: 'Regresion'
+- hideKeyboard
+- tapOn:
+    id: 'settings-save'
+- assertVisible: 'Guardado'
+- tapOn: 'OK'
+
+# Cambiar a inglés: Ajustes y el panel pasan a inglés al momento.
+- scrollUntilVisible:
+    element:
+      id: 'settings-lang-en'
+- tapOn:
+    id: 'settings-lang-en'
+- assertVisible: 'Language'
+- scrollUntilVisible:
+    element:
+      id: 'settings-back'
+    direction: UP
+- tapOn:
+    id: 'settings-back'
+- assertVisible: 'Good morning,\nRegresion.'
+- assertVisible: 'Today'
+
+# Las dos cosas quedaron guardadas en el perfil: sobreviven al reinicio.
+- stopApp
+- launchApp
+- assertVisible: 'Good morning,\nRegresion.'
+
+# Dejar el idioma como estaba.
+- tapOn:
+    id: 'dashboard-settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-lang-es'
+- tapOn:
+    id: 'settings-lang-es'
+- assertVisible: 'Idioma'
