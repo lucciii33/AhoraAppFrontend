@@ -32,13 +32,13 @@ tags:
     direction: UP
 - tapOn:
     id: 'settings-back'
-- assertVisible: 'Good morning,\nRegresion.'
+- assertVisible: 'Good (morning|afternoon|evening),\nRegresion.'
 - assertVisible: 'Today'
 
 # Las dos cosas quedaron guardadas en el perfil: sobreviven al reinicio.
 - stopApp
 - launchApp
-- assertVisible: 'Good morning,\nRegresion.'
+- assertVisible: 'Good (morning|afternoon|evening),\nRegresion.'
 
 # Dejar el idioma como estaba.
 - tapOn:

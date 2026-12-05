@@ -1,4 +1,4 @@
-import {L, fechaHoy, tr, t} from '../src/i18n';
+import {L, fechaHoy, saludo, tr, t} from '../src/i18n';
 
 describe('L — texto localizado', () => {
   test('elige el idioma pedido', () => {
@@ -52,5 +52,25 @@ describe('tr — textos fijos', () => {
 
   test('los dos idiomas tienen exactamente las mismas claves', () => {
     expect(Object.keys(t.en).sort()).toEqual(Object.keys(t.es).sort());
+  });
+});
+
+describe('saludo — según la hora local del teléfono', () => {
+  const a = (h: number, m = 0) => new Date(2026, 11, 5, h, m);
+
+  test('mañana, tarde y noche en español', () => {
+    expect(saludo('es', a(5))).toBe('Buenos días');
+    expect(saludo('es', a(11, 59))).toBe('Buenos días');
+    expect(saludo('es', a(12))).toBe('Buenas tardes');
+    expect(saludo('es', a(19, 59))).toBe('Buenas tardes');
+    expect(saludo('es', a(20))).toBe('Buenas noches');
+    expect(saludo('es', a(0))).toBe('Buenas noches');
+    expect(saludo('es', a(4, 59))).toBe('Buenas noches');
+  });
+
+  test('en inglés', () => {
+    expect(saludo('en', a(8))).toBe('Good morning');
+    expect(saludo('en', a(15))).toBe('Good afternoon');
+    expect(saludo('en', a(22))).toBe('Good evening');
   });
 });

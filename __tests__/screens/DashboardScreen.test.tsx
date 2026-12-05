@@ -1,6 +1,7 @@
 import React from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react-native';
 import DashboardScreen, {emptyWeek} from '../../src/screens/DashboardScreen';
+import {saludo} from '../../src/i18n';
 import {dailyService, devotionalService} from '../../src/api/contentService';
 import {makeDevotional, makeEntry, makeNav, makeProgress, pressAlertButton, setAuth, spyAlert} from '../helpers';
 
@@ -118,7 +119,7 @@ test('en inglés', async () => {
   await renderLoaded();
   expect(screen.getByTestId('dashboard-streak-count')).toHaveTextContent('12 days of the path');
   expect(screen.getByTestId('dashboard-task-prompt')).toHaveTextContent('Write a memory');
-  expect(screen.getByText('Good morning,\nAngelo.')).toBeTruthy();
+  expect(screen.getByText(`${saludo('en')},\nAngelo.`)).toBeTruthy();
 });
 
 describe('emptyWeek', () => {

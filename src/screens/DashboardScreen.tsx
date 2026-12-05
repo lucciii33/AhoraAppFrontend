@@ -6,7 +6,7 @@ import {CloudCard, IconButton} from '../components/ui';
 import {Icon} from '../components/Icon';
 import {colors, font, shadow} from '../theme';
 import {useAuth} from '../context/AuthContext';
-import {L, fechaHoy, tr} from '../i18n';
+import {L, fechaHoy, saludo, tr} from '../i18n';
 import {dailyService, devotionalService} from '../api/contentService';
 import {DailyEntry, Devotional, StreakInfo, WeekDay} from '../api/types';
 import {useAppForeground} from '../hooks/useAppForeground';
@@ -79,7 +79,7 @@ export default function DashboardScreen({navigation, switchTab}: any) {
         <View style={{flex: 1}}>
           <Text style={styles.date}>{fechaHoy(locale)}</Text>
           <Text style={styles.h1}>
-            {T.goodMorning},{'\n'}
+            {saludo(locale)},{'\n'}
             {user?.firstName || (locale === 'en' ? 'friend' : 'amiga')}.
           </Text>
         </View>

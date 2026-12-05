@@ -16,6 +16,16 @@ const MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio'
 const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+// Saludo según la hora del teléfono, que es la hora local de quien lo usa
+// (Nueva York, Lisboa…): mañana de 5 a 12, tarde de 12 a 20, noche el resto.
+export function saludo(locale: Locale = 'es', d = new Date()): string {
+  const h = d.getHours();
+  const T = t[locale] ?? t.es;
+  if (h >= 5 && h < 12) return T.goodMorning;
+  if (h >= 12 && h < 20) return T.goodAfternoon;
+  return T.goodEvening;
+}
+
 export function fechaHoy(locale: Locale = 'es', d = new Date()): string {
   if (locale === 'en') {
     return `${DAYS_EN[d.getDay()]}, ${MONTHS_EN[d.getMonth()]} ${d.getDate()}`;
@@ -27,6 +37,8 @@ export function fechaHoy(locale: Locale = 'es', d = new Date()): string {
 export const t = {
   es: {
     goodMorning: 'Buenos días',
+    goodAfternoon: 'Buenas tardes',
+    goodEvening: 'Buenas noches',
     continue: 'Continuar',
     todayPath: 'Tu camino',
     companion: 'Compañero',
@@ -64,6 +76,8 @@ export const t = {
   },
   en: {
     goodMorning: 'Good morning',
+    goodAfternoon: 'Good afternoon',
+    goodEvening: 'Good evening',
     continue: 'Continue',
     todayPath: 'Your path',
     companion: 'Companion',
