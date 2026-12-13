@@ -1,6 +1,7 @@
 import client from './client';
 import {
   AppNotification,
+  ChatMessage,
   Conversation,
   ConversationSummary,
   DailyEntry,
@@ -72,7 +73,7 @@ export const conversationService = {
   send: async (
     id: string,
     text: string,
-  ): Promise<{conversationId: string; title: string; reply: {role: 'companion'; text: string}}> => {
+  ): Promise<{conversationId: string; title: string; reply: ChatMessage}> => {
     const res = await client.post(`/conversations/${id}/messages`, {text});
     return res.data;
   },

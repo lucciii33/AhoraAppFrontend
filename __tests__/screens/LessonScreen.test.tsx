@@ -75,13 +75,13 @@ test('como pestaña: atrás va a Hoy y el CTA a Compañero', async () => {
   expect(switchTab).toHaveBeenCalledWith('chat');
 });
 
-test('apilada: atrás hace goBack y el CTA abre una conversación', async () => {
+test('apilada: atrás hace goBack y el CTA abre la lista de chats', async () => {
   render(<LessonScreen navigation={nav} route={{params: {devotionalId: 'pedido'}}} />);
   await screen.findByTestId('lesson-title');
   fireEvent.press(screen.getByTestId('lesson-back'));
   expect(nav.goBack).toHaveBeenCalled();
   fireEvent.press(screen.getByTestId('lesson-go-chat'));
-  expect(nav.navigate).toHaveBeenCalledWith('Conversation', {});
+  expect(nav.navigate).toHaveBeenCalledWith('Chats');
 });
 
 test('en inglés muestra el texto inglés del devocional', async () => {

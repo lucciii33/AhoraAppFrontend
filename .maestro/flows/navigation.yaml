@@ -21,7 +21,7 @@ tags:
 - tapOn:
     id: 'tab-chat'
 - assertVisible:
-    id: 'screen-chat'
+    id: 'screen-chats'
 - tapOn:
     id: 'tab-dashboard'
 - assertVisible:
@@ -64,21 +64,16 @@ tags:
 - tapOn:
     id: 'devocionales-back'
 
-# Historial del Compañero
+# Historial del Compañero: la pestaña abre la lista; atrás vuelve a la
+# pestaña de la que se vino (aquí, el panel).
 - tapOn:
     id: 'tab-chat'
-- tapOn:
-    id: 'chat-list'
 - assertVisible:
     id: 'screen-chats'
 - tapOn:
     id: 'chats-back'
 - assertVisible:
-    id: 'screen-chat'
-- tapOn:
-    id: 'chat-back'
-- assertVisible:
-    id: 'screen-home'
+    id: 'screen-dashboard'
 
 # Ajustes
 - tapOn:

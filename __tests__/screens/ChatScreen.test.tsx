@@ -180,3 +180,86 @@ describe('navegación', () => {
     await waitFor(() => expect(svc.get).toHaveBeenCalled());
   });
 });
+
+describe('tarjeta de ayuda en crisis', () => {
+  const {Linking} = require('react-native');
+  const help = {
+    country: 'PT',
+    countryName: 'Portugal',
+    lines: [
+      {number: '1411', display: '1411', label: 'Línea de prevención del suicidio'},
+      {number: '112', display: '112', label: 'Emergencias'},
+    ],
+    link: {
+      url: 'https://findahelpline.com/es-ES/countries/pt/topics/suicidal-thoughts',
+      label: 'Más líneas de ayuda en Portugal',
+    },
+  };
+
+  beforeEach(() => {
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  });
+
+  test('una respuesta de crisis trae la tarjeta con sus números y el enlace', async () => {
+    svc.send.mockResolvedValue({
+      conversationId: 'c1',
+      title: 't',
+      reply: {role: 'companion', text: 'Estoy aquí contigo', help},
+    });
+    render(<ChatScreen navigation={nav} switchTab={jest.fn()} />);
+    await screen.findByText('Estoy contigo');
+    fireEvent.changeText(screen.getByTestId('chat-input'), 'no quiero estar más en este mundo');
+    fireEvent.press(screen.getByTestId('chat-send'));
+
+    await screen.findByTestId('help-card');
+    expect(screen.getByText('1411')).toBeTruthy();
+    expect(screen.getByText('Línea de prevención del suicidio')).toBeTruthy();
+    expect(screen.getByText('Más líneas de ayuda en Portugal')).toBeTruthy();
+  });
+
+  test('cada número llama por teléfono y el enlace abre findahelpline', async () => {
+    svc.get.mockResolvedValue(
+      convo('c1', 'x', [
+        {role: 'user', text: 'me quiero morir'},
+        {role: 'companion', text: 'Estoy aquí contigo', help},
+      ]),
+    );
+    render(<ChatScreen navigation={nav} switchTab={jest.fn()} />);
+    await screen.findByTestId('help-card');
+
+    fireEvent.press(screen.getByTestId('help-call-1411'));
+    expect(Linking.openURL).toHaveBeenCalledWith('tel:1411');
+    fireEvent.press(screen.getByTestId('help-call-112'));
+    expect(Linking.openURL).toHaveBeenCalledWith('tel:112');
+    fireEvent.press(screen.getByTestId('help-link'));
+    expect(Linking.openURL).toHaveBeenCalledWith(help.link.url);
+  });
+
+  test('al reabrir la conversación la tarjeta sigue ahí', async () => {
+    svc.get.mockResolvedValue(
+      convo('c1', 'x', [
+        {role: 'user', text: 'me quiero morir'},
+        {role: 'companion', text: 'Estoy aquí contigo', help},
+      ]),
+    );
+    render(<ChatScreen navigation={nav} switchTab={jest.fn()} />);
+    expect(await screen.findByTestId('help-card')).toBeTruthy();
+  });
+
+  test('sin crisis no hay tarjeta', async () => {
+    render(<ChatScreen navigation={nav} switchTab={jest.fn()} />);
+    await screen.findByText('Estoy contigo');
+    expect(screen.queryByTestId('help-card')).toBeNull();
+  });
+
+  test('en inglés', async () => {
+    setAuth({locale: 'en'});
+    svc.get.mockResolvedValue(
+      convo('c1', 'x', [{role: 'companion', text: "I'm here", help: {...help, link: undefined}}]),
+    );
+    render(<ChatScreen navigation={nav} switchTab={jest.fn()} />);
+    await screen.findByTestId('help-card');
+    expect(screen.getByText("You don't have to go through this alone")).toBeTruthy();
+    expect(screen.queryByTestId('help-link')).toBeNull();
+  });
+});

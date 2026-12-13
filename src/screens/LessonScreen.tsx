@@ -12,7 +12,7 @@ import {Devotional} from '../api/types';
 
 // Lección / Devocional del día — lectura larga + práctica + CTA al Compañero.
 // Se usa como tab (carga el devocional de hoy) o apilada con {devotionalId}.
-export default function LessonScreen({navigation, route, switchTab}: any) {
+export default function LessonScreen({navigation, route, switchTab, onBack}: any) {
   const insets = useSafeAreaInsets();
   const {locale} = useAuth();
   const T = tr(locale);
@@ -49,8 +49,9 @@ export default function LessonScreen({navigation, route, switchTab}: any) {
     };
   }, [devotionalId]);
 
-  const goBack = () => (switchTab ? switchTab('home') : navigation.goBack());
-  const goChat = () => (switchTab ? switchTab('chat') : navigation.navigate('Conversation', {}));
+  const goBack = () => (onBack ? onBack() : switchTab ? switchTab('home') : navigation.goBack());
+  // Va a la lista de chats: el último chat no tiene por qué ser de esta lección.
+  const goChat = () => (switchTab ? switchTab('chat') : navigation.navigate('Chats'));
 
   return (
     <Sky testID="screen-lesson" variant="reading" scroll clouds={false} contentStyle={{paddingBottom: 150}}>

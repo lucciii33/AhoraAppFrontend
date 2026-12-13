@@ -8,6 +8,10 @@ tags:
 - tapOn:
     id: 'tab-chat'
 - assertVisible:
+    id: 'screen-chats'
+- tapOn:
+    id: 'chats-new-card'
+- assertVisible:
     id: 'screen-chat'
 
 - tapOn:

@@ -2,7 +2,7 @@ import React, {useCallback, useEffect, useState} from 'react';
 import {View, Text, Pressable, Alert, StyleSheet} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Sky} from '../components/Sky';
-import {CloudCard, IconButton} from '../components/ui';
+import {CloudCard, IconButton, SkeletonCard, SkeletonLines} from '../components/ui';
 import {Icon} from '../components/Icon';
 import {colors, font, shadow} from '../theme';
 import {useAuth} from '../context/AuthContext';
@@ -32,6 +32,9 @@ export default function DashboardScreen({navigation, switchTab}: any) {
   const [week, setWeek] = useState<WeekDay[]>([]);
   const [entry, setEntry] = useState<DailyEntry | null>(null);
   const [recent, setRecent] = useState<Devotional[]>([]);
+  // La primera carga terminó (bien o sin conexión). Las recargas al volver a
+  // primer plano no vuelven a mostrar el esqueleto.
+  const [cargado, setCargado] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -49,6 +52,8 @@ export default function DashboardScreen({navigation, switchTab}: any) {
       setRecent(rec);
     } catch {
       /* sin conexión: se muestran los valores por defecto */
+    } finally {
+      setCargado(true);
     }
   }, []);
 
@@ -158,7 +163,13 @@ export default function DashboardScreen({navigation, switchTab}: any) {
           <Text style={styles.taskKicker}>{T.taskOfDay.toUpperCase()}</Text>
         </View>
         {/* Sin texto inventado de reserva: mientras no cargue el día, en blanco. */}
-        <Text testID="dashboard-task-prompt" style={styles.taskText}>{entry ? L(entry.task.prompt, locale) : ''}</Text>
+        {cargado ? (
+          <Text testID="dashboard-task-prompt" style={styles.taskText}>{entry ? L(entry.task.prompt, locale) : ''}</Text>
+        ) : (
+          <View style={{marginBottom: 14}}>
+            <SkeletonLines lines={2} height={14} color="#fff" />
+          </View>
+        )}
         <View style={styles.taskCta}>
           <Text style={styles.taskCtaText}>{T.writeReflection}</Text>
           <Icon name="arrowRight" size={15} color="#fff" />
@@ -173,6 +184,7 @@ export default function DashboardScreen({navigation, switchTab}: any) {
         </Pressable>
       </View>
       <View style={{gap: 10}}>
+        {!cargado && [0, 1, 2].map(i => <SkeletonCard key={i} />)}
         {recent.map(r => (
           <CloudCard
             key={r._id}

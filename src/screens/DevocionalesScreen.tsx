@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {View, Text, Pressable, StyleSheet} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Sky} from '../components/Sky';
-import {CloudCard, IconButton} from '../components/ui';
+import {CloudCard, IconButton, Skeleton, SkeletonCard} from '../components/ui';
 import {Icon} from '../components/Icon';
 import {colors, font} from '../theme';
 import {useAuth} from '../context/AuthContext';
@@ -22,9 +22,11 @@ export default function DevocionalesScreen({navigation}: any) {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     let alive = true;
+    setCargando(true);
     devotionalService
       .list(page, PER_PAGE)
       .then(res => {
@@ -33,7 +35,8 @@ export default function DevocionalesScreen({navigation}: any) {
         setTotalPages(res.totalPages);
         setTotal(res.total);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => alive && setCargando(false));
     return () => {
       alive = false;
     };
@@ -50,12 +53,17 @@ export default function DevocionalesScreen({navigation}: any) {
       </View>
 
       <Text style={styles.h1}>{locale === 'en' ? 'Your path,\nday by day.' : 'Tu camino,\ndía a día.'}</Text>
-      <Text style={styles.count}>
-        {total} {T.devotionals.toLowerCase()} · {totalPages} {T.pages}
-      </Text>
+      {cargando && !total ? (
+        <Skeleton width={160} height={14} style={{marginBottom: 24}} />
+      ) : (
+        <Text style={styles.count}>
+          {total} {T.devotionals.toLowerCase()} · {totalPages} {T.pages}
+        </Text>
+      )}
 
       <View style={{gap: 11}}>
-        {items.map(a => {
+        {cargando && Array.from({length: PER_PAGE}, (_, i) => <SkeletonCard key={i} />)}
+        {!cargando && items.map(a => {
           const tint = a.tint === 'rose' ? colors.rose : colors.skyDeep;
           return (
             <CloudCard

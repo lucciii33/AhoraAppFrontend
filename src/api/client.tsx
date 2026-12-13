@@ -18,7 +18,7 @@ const LAN_IP = '192.168.1.174';
 // Servidor publicado (https). Es el que usan las versiones de TestFlight y
 // App Store: en ellas `__DEV__` es false. Rellenar al desplegar el backend,
 // sin barra final. Ej: 'https://ahora-api.herokuapp.com'
-const PROD_URL = '';
+const PROD_URL = 'https://ahoraappbackend-1.onrender.com';
 
 // Android emulador: 10.0.2.2 es su atajo al "localhost" de la máquina anfitriona.
 export const HOST = !__DEV__

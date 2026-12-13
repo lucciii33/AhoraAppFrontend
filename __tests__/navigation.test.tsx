@@ -54,9 +54,30 @@ describe('MainTabs', () => {
     expect(await screen.findByTestId('screen-lesson')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('tab-chat'));
-    expect(await screen.findByTestId('screen-chat')).toBeTruthy();
+    expect(await screen.findByTestId('screen-chats')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('tab-dashboard'));
+    expect(await screen.findByTestId('screen-dashboard')).toBeTruthy();
+  });
+
+  test('atrás en la lista de chats vuelve a la pestaña de la que se vino', async () => {
+    render(<MainTabs navigation={makeNav()} />);
+    await screen.findByTestId('screen-dashboard');
+    fireEvent.press(screen.getByTestId('tab-chat'));
+    fireEvent.press(await screen.findByTestId('chats-back'));
+    expect(await screen.findByTestId('screen-dashboard')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('tab-home'));
+    fireEvent.press(await screen.findByTestId('home-companion'));
+    fireEvent.press(await screen.findByTestId('chats-back'));
+    expect(await screen.findByTestId('screen-home')).toBeTruthy();
+  });
+
+  test('atrás en Devocional vuelve a la pestaña de la que se vino', async () => {
+    render(<MainTabs navigation={makeNav()} />);
+    await screen.findByTestId('screen-dashboard');
+    fireEvent.press(screen.getByTestId('tab-lesson'));
+    fireEvent.press(await screen.findByTestId('lesson-back'));
     expect(await screen.findByTestId('screen-dashboard')).toBeTruthy();
   });
 

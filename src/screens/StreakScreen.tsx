@@ -3,7 +3,7 @@ import {View, Text, Pressable, StyleSheet} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg, {Circle} from 'react-native-svg';
 import {Sky} from '../components/Sky';
-import {CloudCard, IconButton} from '../components/ui';
+import {CloudCard, IconButton, SkeletonCard} from '../components/ui';
 import {Icon} from '../components/Icon';
 import {colors, font} from '../theme';
 import {useAuth} from '../context/AuthContext';
@@ -22,6 +22,7 @@ export default function StreakScreen({navigation}: any) {
   const [streak, setStreak] = useState<StreakInfo | null>(user?.streak || null);
   const [week, setWeek] = useState<WeekDay[]>([]);
   const [prev, setPrev] = useState<Devotional[]>([]);
+  const [cargado, setCargado] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -32,7 +33,10 @@ export default function StreakScreen({navigation}: any) {
         setStreak(s.streak);
         setWeek(s.week);
         setPrev(rec);
-      } catch {}
+      } catch {
+      } finally {
+        if (alive) setCargado(true);
+      }
     })();
     return () => {
       alive = false;
@@ -127,6 +131,7 @@ export default function StreakScreen({navigation}: any) {
         </Pressable>
       </View>
       <View style={{gap: 10}}>
+        {!cargado && [0, 1, 2].map(i => <SkeletonCard key={i} />)}
         {prev.map((a, i) => (
           <CloudCard
             key={a._id}

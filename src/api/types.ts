@@ -65,9 +65,25 @@ export interface ConversationSummary {
   lastMessageAt: string;
 }
 
+// Líneas de ayuda que el backend adjunta a una respuesta cuando el mensaje
+// expresa riesgo (crisis). Ver HelpCard.
+export interface HelpLine {
+  number: string; // lo que se marca
+  display: string; // cómo se muestra
+  label: string;
+}
+
+export interface HelpInfo {
+  country: string; // código ISO ("PT") u "OTRO"
+  countryName?: string | null;
+  lines: HelpLine[];
+  link?: {url: string; label: string};
+}
+
 export interface ChatMessage {
   role: 'user' | 'companion';
   text: string;
+  help?: HelpInfo;
   createdAt?: string;
 }
 

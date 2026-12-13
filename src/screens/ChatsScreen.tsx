@@ -2,7 +2,8 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {View, Text, TextInput, StyleSheet} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Sky} from '../components/Sky';
-import {CloudCard, IconButton} from '../components/ui';
+import {CloudCard, IconButton, SkeletonCard} from '../components/ui';
+import {TAB_BAR_SPACE} from '../components/TabBar';
 import {Icon} from '../components/Icon';
 import {colors, font, shadow} from '../theme';
 import {useAuth} from '../context/AuthContext';
@@ -11,7 +12,7 @@ import {conversationService} from '../api/contentService';
 import {ConversationSummary} from '../api/types';
 
 // Conversaciones — historial agrupado por recencia + búsqueda + nueva.
-export default function ChatsScreen({navigation}: any) {
+export default function ChatsScreen({navigation, switchTab, onBack}: any) {
   const insets = useSafeAreaInsets();
   const {locale} = useAuth();
   const T = tr(locale);
@@ -19,17 +20,25 @@ export default function ChatsScreen({navigation}: any) {
 
   const [items, setItems] = useState<ConversationSummary[]>([]);
   const [q, setQ] = useState('');
+  const [cargado, setCargado] = useState(false);
 
+  // Dentro de las tabs la pantalla sigue montada mientras el chat se apila
+  // encima; al volver se recarga para que aparezcan las conversaciones nuevas.
   useEffect(() => {
     let alive = true;
-    conversationService
-      .list(20)
-      .then(list => alive && setItems(list))
-      .catch(() => {});
+    const load = () =>
+      conversationService
+        .list(20)
+        .then(list => alive && setItems(list))
+        .catch(() => {})
+        .finally(() => alive && setCargado(true));
+    load();
+    const unsub = navigation.addListener?.('focus', load);
     return () => {
       alive = false;
+      unsub?.();
     };
-  }, []);
+  }, [navigation]);
 
   const groups = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -63,9 +72,9 @@ export default function ChatsScreen({navigation}: any) {
   const openNew = () => navigation.navigate('Conversation', {new: true});
 
   return (
-    <Sky testID="screen-chats" variant="day" scroll contentStyle={{paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 60}}>
+    <Sky testID="screen-chats" variant="day" scroll contentStyle={{paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: switchTab ? TAB_BAR_SPACE + 30 : 60}}>
       <View style={styles.header}>
-        <IconButton testID="chats-back" name="arrowLeft" onPress={() => navigation.goBack()} />
+        <IconButton testID="chats-back" name="arrowLeft" onPress={() => (onBack ? onBack() : navigation.goBack())} />
         <Text style={styles.headerTitle}>{T.conversations.toUpperCase()}</Text>
         <IconButton testID="chats-new" name="plus" color="#fff" bg={colors.skyDeep} onPress={openNew} />
       </View>
@@ -119,7 +128,13 @@ export default function ChatsScreen({navigation}: any) {
         </View>
       ))}
 
-      {!groups.length && (
+      {!cargado && (
+        <View style={{gap: 10}}>
+          {[0, 1, 2].map(i => <SkeletonCard key={i} round />)}
+        </View>
+      )}
+
+      {cargado && !groups.length && (
         <Text testID="chats-empty" style={styles.empty}>
           {q.trim()
             ? en

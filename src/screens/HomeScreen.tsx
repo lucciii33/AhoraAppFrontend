@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Sky} from '../components/Sky';
-import {Station, LinkAction} from '../components/ui';
+import {Station, LinkAction, SkeletonLines} from '../components/ui';
 import {Icon} from '../components/Icon';
 import {colors, font, shadow} from '../theme';
 import {useAuth} from '../context/AuthContext';
@@ -135,9 +135,11 @@ export default function HomeScreen({navigation, switchTab, focus}: any) {
         accent={colors.rose}
         done={done('oracion')}
         title={locale === 'en' ? 'Walking by Your hand' : 'Camino de Tu mano'}>
-        <Text style={styles.quote}>
-          {entry ? line(entry.morningPrayer) : '“…”'}
-        </Text>
+        {cargado ? (
+          <Text style={styles.quote}>{entry ? line(entry.morningPrayer) : '“…”'}</Text>
+        ) : (
+          <SkeletonLines lines={3} />
+        )}
         {!done('oracion') && (
           <LinkAction
             testID="home-mark-oracion"
@@ -156,7 +158,11 @@ export default function HomeScreen({navigation, switchTab, focus}: any) {
         accent={colors.skyDeep}
         done={done('reflexion')}
         title={locale === 'en' ? 'How we see the day' : 'Cómo miramos el día'}>
-        <Text style={styles.body}>{entry ? line(entry.reflection.summary) : ''}</Text>
+        {cargado ? (
+          <Text style={styles.body}>{entry ? line(entry.reflection.summary) : ''}</Text>
+        ) : (
+          <SkeletonLines lines={3} />
+        )}
         <LinkAction
           testID="home-mark-reflexion"
           label={locale === 'en' ? 'Read the reflection' : 'Leer la reflexión'}
@@ -176,7 +182,11 @@ export default function HomeScreen({navigation, switchTab, focus}: any) {
         accent={colors.rose}
         done={done('practica')}
         title={entry ? line(entry.practice.title) : locale === 'en' ? 'A minute of silence' : 'Un minuto de silencio'}>
-        <Text style={styles.body}>{entry ? line(entry.practice.text) : ''}</Text>
+        {cargado ? (
+          <Text style={styles.body}>{entry ? line(entry.practice.text) : ''}</Text>
+        ) : (
+          <SkeletonLines lines={2} />
+        )}
         {entry && !!line(entry.practice.question) && (
           <Text style={[styles.quote, {marginTop: 8}]}>{line(entry.practice.question)}</Text>
         )}
@@ -201,7 +211,13 @@ export default function HomeScreen({navigation, switchTab, focus}: any) {
           accent={colors.skyDeep}
           done={done('tarea')}
           title={entry ? line(entry.task.title) : locale === 'en' ? 'A look at the past' : 'Una mirada al pasado'}>
-          <Text style={[styles.body, {marginBottom: 12}]}>{entry ? line(entry.task.prompt) : ''}</Text>
+          {cargado ? (
+            <Text style={[styles.body, {marginBottom: 12}]}>{entry ? line(entry.task.prompt) : ''}</Text>
+          ) : (
+            <View style={{marginBottom: 12}}>
+              <SkeletonLines lines={2} />
+            </View>
+          )}
           <TextInput
             testID="home-task-input"
             value={taskText}
@@ -231,7 +247,11 @@ export default function HomeScreen({navigation, switchTab, focus}: any) {
         done={done('recordatorio')}
         isLast
         title={entry ? line(entry.nightReminder.title) : locale === 'en' ? 'To rest in Him' : 'Para descansar en Él'}>
-        <Text style={styles.quote}>{entry ? line(entry.nightReminder.text) : ''}</Text>
+        {cargado ? (
+          <Text style={styles.quote}>{entry ? line(entry.nightReminder.text) : ''}</Text>
+        ) : (
+          <SkeletonLines lines={2} />
+        )}
         {!done('recordatorio') && (
           <LinkAction
             testID="home-mark-recordatorio"

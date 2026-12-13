@@ -1,10 +1,11 @@
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  Animated,
   ViewStyle,
   TextStyle,
   StyleProp,
@@ -38,6 +39,65 @@ export function CloudCard({
       style={({pressed}) => (pressed ? styles.pressed : undefined)}>
       {inner}
     </Pressable>
+  );
+}
+
+// ─── Esqueleto de carga ─────────────────────────────────────────
+// Bloques que laten mientras llega la data, con la forma del contenido que
+// va a aparecer. Se ve más tranquilo que un spinner y no hace saltar la
+// pantalla cuando el contenido llega.
+export function Skeleton({
+  width = '100%',
+  height = 12,
+  rounded = 6,
+  color = colors.sand,
+  style,
+}: {
+  width?: number | `${number}%`;
+  height?: number;
+  rounded?: number;
+  color?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {toValue: 1, duration: 750, useNativeDriver: true}),
+        Animated.timing(pulse, {toValue: 0.45, duration: 750, useNativeDriver: true}),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [pulse]);
+  return (
+    <Animated.View
+      style={[{width, height, borderRadius: rounded, backgroundColor: color, opacity: pulse}, style]}
+    />
+  );
+}
+
+// Varias líneas de texto; la última más corta, como un párrafo real.
+export function SkeletonLines({lines = 2, height = 12, color}: {lines?: number; height?: number; color?: string}) {
+  return (
+    <View testID="skeleton" accessibilityLabel="Cargando" style={{gap: 8, paddingVertical: 4}}>
+      {Array.from({length: lines}, (_, i) => (
+        <Skeleton key={i} height={height} color={color} width={i === lines - 1 && lines > 1 ? '60%' : '100%'} />
+      ))}
+    </View>
+  );
+}
+
+// Tarjeta de lista (icono + título + subtítulo) mientras carga.
+export function SkeletonCard({round = false}: {round?: boolean}) {
+  return (
+    <View testID="skeleton" accessibilityLabel="Cargando" style={[styles.card, styles.skeletonCard]}>
+      <Skeleton width={40} height={40} rounded={round ? 999 : 14} />
+      <View style={{flex: 1, gap: 8}}>
+        <Skeleton height={14} width="80%" />
+        <Skeleton height={10} width="45%" />
+      </View>
+    </View>
   );
 }
 
@@ -264,6 +324,7 @@ const styles = StyleSheet.create({
     ...shadow.rest,
   },
   pressed: {opacity: 0.85, transform: [{scale: 0.985}]},
+  skeletonCard: {flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16},
 
   btn: {
     flexDirection: 'row',

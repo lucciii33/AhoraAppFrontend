@@ -16,6 +16,7 @@ import {
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Sky} from '../components/Sky';
 import {IconButton} from '../components/ui';
+import {HelpCard} from '../components/HelpCard';
 import {Icon} from '../components/Icon';
 import {TAB_BAR_SPACE} from '../components/TabBar';
 import Svg, {Circle} from 'react-native-svg';
@@ -207,6 +208,9 @@ export default function ChatScreen({navigation, route, switchTab}: any) {
           ref={scroller}
           style={{flex: 1}}
           contentContainerStyle={{padding: 16, paddingBottom: 20}}
+          // La tarjeta de ayuda es alta y se pinta después de la burbuja: bajamos
+          // también cuando crece el contenido, para que no quede cortada.
+          onContentSizeChange={() => scroller.current?.scrollToEnd({animated: true})}
           showsVerticalScrollIndicator={false}>
           {loading && (
             <View style={styles.loading}>
@@ -219,19 +223,22 @@ export default function ChatScreen({navigation, route, switchTab}: any) {
           {messages.map((m, i) => {
             const mine = m.role === 'user';
             return (
-              <View
-                key={i}
-                testID={`chat-message-${mine ? 'user' : 'bot'}-${i}`}
-                style={[styles.row, {justifyContent: mine ? 'flex-end' : 'flex-start'}]}>
+              <React.Fragment key={i}>
                 <View
-                  style={[
-                    styles.bubble,
-                    mine ? styles.bubbleMine : styles.bubbleBot,
-                    mine ? {borderBottomRightRadius: 8} : {borderBottomLeftRadius: 8},
-                  ]}>
-                  <Text style={[styles.bubbleText, {color: mine ? '#fff' : colors.ink}]}>{m.text}</Text>
+                  testID={`chat-message-${mine ? 'user' : 'bot'}-${i}`}
+                  style={[styles.row, {justifyContent: mine ? 'flex-end' : 'flex-start'}]}>
+                  <View
+                    style={[
+                      styles.bubble,
+                      mine ? styles.bubbleMine : styles.bubbleBot,
+                      mine ? {borderBottomRightRadius: 8} : {borderBottomLeftRadius: 8},
+                    ]}>
+                    <Text style={[styles.bubbleText, {color: mine ? '#fff' : colors.ink}]}>{m.text}</Text>
+                  </View>
                 </View>
-              </View>
+                {/* Mensaje de crisis: números de ayuda de su país, para llamar. */}
+                {!mine && m.help && m.help.lines?.length > 0 && <HelpCard help={m.help} locale={locale} />}
+              </React.Fragment>
             );
           })}
           {sending && <TypingDots />}

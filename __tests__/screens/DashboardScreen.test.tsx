@@ -56,11 +56,18 @@ test('pinta racha, tarea del día y recursos', async () => {
   expect(recent).toHaveBeenCalledWith(4);
 });
 
-test('antes de cargar usa la racha del usuario y la tarea en blanco', () => {
+test('antes de cargar usa la racha del usuario y muestra el esqueleto, no texto inventado', () => {
   today.mockReturnValue(new Promise(() => {}));
   render(<DashboardScreen navigation={nav} switchTab={switchTab} />);
   expect(screen.getByTestId('dashboard-streak-count')).toHaveTextContent('3 días de camino');
-  expect(screen.getByTestId('dashboard-task-prompt')).toHaveTextContent('');
+  expect(screen.queryByTestId('dashboard-task-prompt')).toBeNull();
+  expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(0);
+});
+
+test('al cargar desaparece el esqueleto', async () => {
+  render(<DashboardScreen navigation={nav} switchTab={switchTab} />);
+  expect(await screen.findByTestId('dashboard-task-prompt')).toBeTruthy();
+  expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
 });
 
 test('la tarjeta de tarea lleva a Hoy, bajando a la estación de la tarea', async () => {
