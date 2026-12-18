@@ -222,6 +222,16 @@ jobs:
             --format junit --output "$GITHUB_WORKSPACE/resultados/maestro.xml" \
             --test-output-dir "$GITHUB_WORKSPACE/resultados/maestro-out" \
             .maestro/flows
+      - name: Maestro · juntar videos
+        # startRecording guarda <flujo>.mp4; si no cae en la carpeta de
+        # salida (queda en la de la app), lo movemos allí para el reporte.
+        if: always()
+        working-directory: app
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/resultados/maestro-out/videos"
+          find . -name '*.mp4' -not -path './node_modules/*' -not -path './ios/*' \
+            -exec mv {} "$GITHUB_WORKSPACE/resultados/maestro-out/videos/" \;
+          find "$GITHUB_WORKSPACE/resultados/maestro-out" -name '*.mp4' -exec ls -lh {} \;
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -266,4 +276,6 @@ jobs:
         if: always()
         with:
           name: reporte
-          path: resultados/reporte.html
+          path: |
+            resultados/reporte.html
+            resultados/media/

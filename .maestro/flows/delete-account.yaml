@@ -3,6 +3,11 @@ appId: com.ahora
 tags:
   - smoke
   - crea-usuario
+# Video del flujo para el reporte del CI; onFlowComplete corre aunque falle.
+onFlowStart:
+  - startRecording: delete-account
+onFlowComplete:
+  - stopRecording
 ---
 # Requisito de App Store: la cuenta se puede borrar desde la app.
 - runFlow: ../subflows/login.yaml

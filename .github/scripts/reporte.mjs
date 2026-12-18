@@ -4,7 +4,11 @@
 //   backend.json   tests del backend (Jest --json)
 //   app.json       tests de la app   (Jest --json)
 //   maestro.xml    tests en el simulador (Maestro --format junit)
-//   maestro-out/   capturas de Maestro (se adjuntan las de los fallos)
+//   maestro-out/   capturas y videos de Maestro
+//
+// Escribe reporte.html con las capturas de los fallos y el video de cada
+// flujo (copiados a media/, junto al HTML). El email lleva el mismo reporte
+// sin imágenes ni videos, con las capturas como adjuntos.
 //
 // Si falta alguno, ese bloque sale como "no llegó a correr".
 //
@@ -95,8 +99,8 @@ function desdeMaestro(xml) {
 const desescapar = (s) =>
   s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 
-// Capturas de los flujos que fallaron: la última de cada uno.
-function capturas(flujosFallidos) {
+// Todos los archivos con esa extensión dentro de maestro-out.
+function archivosMaestro(ext) {
   const base = path.join(DIR, "maestro-out");
   const todas = [];
   const recorrer = (d) => {
@@ -109,17 +113,34 @@ function capturas(flujosFallidos) {
     for (const it of items) {
       const p = path.join(d, it.name);
       if (it.isDirectory()) recorrer(p);
-      else if (it.name.endsWith(".png")) todas.push(p);
+      else if (it.name.endsWith(ext)) todas.push(p);
     }
   };
   recorrer(base);
+  return todas;
+}
+
+// Capturas de los flujos que fallaron: la última de cada uno. Maestro las
+// guarda en maestro-out/<fecha>/<flujo>/screenshots/step-NNN-….png.
+function capturas(flujosFallidos) {
+  const todas = archivosMaestro(".png");
   return flujosFallidos
     .map((f) => {
       const suyas = todas.filter((p) => p.split(path.sep).includes(f)).sort();
       return suyas.length ? { flujo: f, archivo: suyas[suyas.length - 1] } : null;
     })
-    .filter(Boolean)
-    .slice(0, 3);
+    .filter(Boolean);
+}
+
+// Video de cada flujo: <flujo>.mp4 (startRecording en cada flujo).
+function videos(flujos) {
+  const todos = archivosMaestro(".mp4");
+  return flujos
+    .map((f) => {
+      const suyo = todos.find((p) => path.basename(p, ".mp4") === f);
+      return suyo ? { flujo: f, archivo: suyo } : null;
+    })
+    .filter(Boolean);
 }
 
 // ── Datos ────────────────────────────────────────────────────────────────
@@ -141,7 +162,15 @@ const noCorrieron = bloques.filter((b) => !b.datos).map((b) => b.nombre);
 const todoBien = fallaron === 0 && noCorrieron.length === 0;
 
 const fallosMaestro = (maestro?.flujos || []).filter((f) => !f.ok);
-const adjuntos = capturas(fallosMaestro.map((f) => f.nombre));
+const capturasFallos = capturas(fallosMaestro.map((f) => f.nombre));
+const adjuntos = capturasFallos.slice(0, 3);
+const videosFlujos = videos((maestro?.flujos || []).map((f) => f.nombre));
+
+// Copia las capturas y videos a media/, junto a reporte.html.
+const MEDIA = path.join(DIR, "media");
+fs.mkdirSync(MEDIA, { recursive: true });
+for (const c of capturasFallos) fs.copyFileSync(c.archivo, path.join(MEDIA, `${c.flujo}.png`));
+for (const v of videosFlujos) fs.copyFileSync(v.archivo, path.join(MEDIA, `${v.flujo}.mp4`));
 
 // ── HTML (estilos en línea y tablas: así lo respetan los clientes de correo) ──
 
@@ -220,11 +249,16 @@ const tabla = (filas) => `<table role="presentation" width="100%" cellpadding="0
 
 const recortar = (s, n = 600) => (s.length > n ? s.slice(0, n) + "…" : s);
 
+// conMedia: el reporte.html (con <img> y <video>); sin él, el email.
+function armarHtml(conMedia) {
 const queFallo = [
   ...fallosMaestro.map((f) => ({
     titulo: `En el simulador · ${nombreFlujo[f.nombre] || f.nombre}`,
     detalle: f.error,
-    captura: adjuntos.some((a) => a.flujo === f.nombre),
+    flujo: f.nombre,
+    captura: conMedia
+      ? capturasFallos.some((c) => c.flujo === f.nombre)
+      : adjuntos.some((a) => a.flujo === f.nombre),
   })),
   ...(backend?.fallos || []).map((f) => ({ titulo: `Backend · ${f.titulo}`, detalle: f.detalle })),
   ...(app?.fallos || []).map((f) => ({ titulo: `App · ${f.titulo}`, detalle: f.detalle })),
@@ -235,12 +269,38 @@ const queFallo = [
     <div style="border:1px solid ${C.mal};border-radius:8px;padding:12px;margin-bottom:10px;${fuente}">
       <div style="font-size:14px;font-weight:600;color:${C.texto};margin-bottom:6px">${esc(f.titulo)}</div>
       <div style="${mono};font-size:12px;background:${C.fondo};border-radius:6px;padding:8px 10px;white-space:pre-wrap;color:${C.texto}">${esc(recortar(f.detalle || ""))}</div>
-      ${f.captura ? `<div style="font-size:12px;color:${C.suave};margin-top:6px">Va adjunta la captura de la pantalla en el momento del fallo.</div>` : ""}
+      ${
+        !f.captura
+          ? ""
+          : conMedia
+          ? `<div style="font-size:12px;color:${C.suave};margin:8px 0 4px">Pantalla en el momento del fallo:</div>
+             <img src="media/${esc(f.flujo)}.png" alt="Captura de ${esc(f.flujo)}" style="max-width:240px;width:100%;border:1px solid ${C.linea};border-radius:6px">`
+          : `<div style="font-size:12px;color:${C.suave};margin-top:6px">Va adjunta la captura de la pantalla en el momento del fallo.</div>`
+      }
     </div>`
   )
   .join("");
 
-const html = `<!doctype html><html><body style="margin:0;background:${C.fondo};padding:24px 12px">
+const seccionVideos = !videosFlujos.length
+  ? ""
+  : conMedia
+  ? seccion(
+      "Videos del simulador",
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${videosFlujos
+        .map(
+          (v) => `<td valign="top" style="padding:4px;${fuente};font-size:12px;color:${C.suave}">
+            <div style="margin-bottom:4px">${esc(nombreFlujo[v.flujo] || v.flujo)}</div>
+            <video src="media/${esc(v.flujo)}.mp4" controls preload="metadata" style="width:160px;border:1px solid ${C.linea};border-radius:6px"></video>
+          </td>`
+        )
+        .join("")}</tr></table>`
+    )
+  : seccion(
+      "Videos del simulador",
+      `<div style="${fuente};font-size:13px;color:${C.suave}">Hay ${videosFlujos.length} ${videosFlujos.length === 1 ? "video" : "videos"} de los flujos en el artifact <b>reporte</b> de la corrida (abrir reporte.html).</div>`
+    );
+
+return `<!doctype html><html><body style="margin:0;background:${C.fondo};padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:${C.tarjeta};border:1px solid ${C.linea};border-radius:10px">
   <tr><td style="padding:24px;${fuente}">
@@ -251,6 +311,7 @@ const html = `<!doctype html><html><body style="margin:0;background:${C.fondo};p
   <tr><td style="padding:14px 24px;background:${estado.fondo};color:${estado.color};font-weight:600;${fuente};font-size:14px">${esc(estado.texto)}</td></tr>
   ${seccion("Resumen", resumen)}
   ${queFallo ? seccion("Qué falló", queFallo) : ""}
+  ${seccionVideos}
   ${maestro ? seccion("En el simulador (iPhone)", tabla(maestro.flujos.map((f) => renglon(f.ok, nombreFlujo[f.nombre] || f.nombre, duracion(f.segundos))).join(""))) : ""}
   ${backend ? seccion("Backend", tabla(backend.grupos.map((g) => renglon(!g.fallidos, g.nombre, `${g.total} tests`)).join(""))) : ""}
   ${app ? seccion("App", tabla(app.grupos.map((g) => renglon(!g.fallidos, g.nombre, `${g.total} tests`)).join(""))) : ""}
@@ -260,17 +321,23 @@ const html = `<!doctype html><html><body style="margin:0;background:${C.fondo};p
      <div style="font-size:12px;color:${C.suave};margin-top:10px;${fuente}">Enviado automáticamente cada mañana por el CI de AHORA.</div>`
   )}
 </table></td></tr></table></body></html>`;
+}
+
+const html = armarHtml(true);
+const htmlEmail = armarHtml(false);
 
 const asunto = todoBien
   ? `✅ AHORA · tests del ${fecha}: todo bien (${pasaron}/${total})`
   : `❌ AHORA · tests del ${fecha}: ${estado.texto}`;
 
 fs.writeFileSync(path.join(DIR, "reporte.html"), html);
-console.log(`${asunto}\nReporte escrito en ${path.join(DIR, "reporte.html")}`);
+console.log(
+  `${asunto}\nReporte escrito en ${path.join(DIR, "reporte.html")} (${capturasFallos.length} capturas, ${videosFlujos.length} videos)`
+);
 
 // Resumen visible en la página de la corrida de GitHub.
 if (process.env.GITHUB_STEP_SUMMARY) {
-  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${asunto}\n\n${html}\n`);
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${asunto}\n\n${htmlEmail}\n`);
 }
 
 // ── Envío ────────────────────────────────────────────────────────────────
@@ -289,7 +356,7 @@ if (process.env.ENVIAR_EMAIL === "false") {
       sender: { email: process.env.REPORT_FROM, name: "AHORA · Tests" },
       to: destinatarios.map((email) => ({ email })),
       subject: asunto,
-      htmlContent: html,
+      htmlContent: htmlEmail,
       ...(adjuntos.length && {
         attachment: adjuntos.map((a) => ({
           name: `${a.flujo}.png`,

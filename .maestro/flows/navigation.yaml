@@ -1,6 +1,11 @@
 appId: com.ahora
 tags:
   - smoke
+# Video del flujo para el reporte del CI; onFlowComplete corre aunque falle.
+onFlowStart:
+  - startRecording: navigation
+onFlowComplete:
+  - stopRecording
 ---
 # Que cada pantalla abra y que cada "atrás" vuelva a donde debe.
 - runFlow: ../subflows/login.yaml

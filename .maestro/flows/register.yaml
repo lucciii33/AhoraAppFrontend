@@ -2,6 +2,11 @@ appId: com.ahora
 # Crea una cuenta nueva: fuera de la corrida diaria del CI.
 tags:
   - crea-usuario
+# Video del flujo para el reporte del CI; onFlowComplete corre aunque falle.
+onFlowStart:
+  - startRecording: register
+onFlowComplete:
+  - stopRecording
 ---
 - clearState
 - launchApp

@@ -3,6 +3,11 @@ appId: com.ahora
 # fuera con `--exclude-tags ia`.
 tags:
   - ia
+# Video del flujo para el reporte del CI; onFlowComplete corre aunque falle.
+onFlowStart:
+  - startRecording: companion
+onFlowComplete:
+  - stopRecording
 ---
 - runFlow: ../subflows/login.yaml
 - tapOn:
