@@ -6,9 +6,11 @@
 //   maestro.xml    tests en el simulador (Maestro --format junit)
 //   maestro-out/   capturas y videos de Maestro
 //
-// Escribe reporte.html con las capturas de los fallos y el video de cada
-// flujo (copiados a media/, junto al HTML). El email lleva el mismo reporte
-// sin imágenes ni videos, con las capturas como adjuntos.
+// Copia a media/ la captura de cada flujo que falló y el video de cada flujo,
+// convertido a GIF (los correos no reproducen mp4, los GIF sí). El CI sube
+// media/ a la rama pública ci-media y pasa su dirección en MEDIA_URL: así el
+// email muestra capturas y videos sin descargar nada. Sin MEDIA_URL (en
+// local) el HTML apunta a media/ y las capturas van como adjuntos.
 //
 // Si falta alguno, ese bloque sale como "no llegó a correr".
 //
@@ -19,14 +21,17 @@
 //   REPORT_FROM      remitente verificado en Brevo
 //   RUN_URL          enlace a la corrida en GitHub
 //   ENVIAR_EMAIL     "false" para no mandar (p. ej. en una prueba manual)
+//   MEDIA_URL        dirección pública de media/, terminada en /
 //
 //   node .github/scripts/reporte.mjs
 
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 const DIR = process.env.RESULTADOS || "resultados";
 const RUN_URL = process.env.RUN_URL || "";
+const MEDIA_URL = process.env.MEDIA_URL || "";
 
 // ── Lectura ──────────────────────────────────────────────────────────────
 
@@ -170,7 +175,24 @@ const videosFlujos = videos((maestro?.flujos || []).map((f) => f.nombre));
 const MEDIA = path.join(DIR, "media");
 fs.mkdirSync(MEDIA, { recursive: true });
 for (const c of capturasFallos) fs.copyFileSync(c.archivo, path.join(MEDIA, `${c.flujo}.png`));
-for (const v of videosFlujos) fs.copyFileSync(v.archivo, path.join(MEDIA, `${v.flujo}.mp4`));
+for (const v of videosFlujos) {
+  fs.copyFileSync(v.archivo, path.join(MEDIA, `${v.flujo}.mp4`));
+  // GIF chico y al doble de velocidad, para que el email no pese demasiado.
+  try {
+    execFileSync("ffmpeg", [
+      "-y", "-loglevel", "error", "-i", v.archivo,
+      "-vf", "setpts=0.5*PTS,fps=5,scale=200:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse",
+      path.join(MEDIA, `${v.flujo}.gif`),
+    ]);
+    v.gif = true;
+  } catch (e) {
+    console.log(`No se pudo pasar a GIF el video de ${v.flujo}: ${e.message}`);
+  }
+}
+const enLinea = Boolean(MEDIA_URL); // capturas y videos dentro del email
+// A ci-media solo suben los GIF: en el email, el video sin GIF no se muestra.
+const videosVisibles = enLinea ? videosFlujos.filter((v) => v.gif) : videosFlujos;
+const urlMedia = (archivo) => (MEDIA_URL || "media/") + archivo;
 
 // ── HTML (estilos en línea y tablas: así lo respetan los clientes de correo) ──
 
@@ -249,7 +271,7 @@ const tabla = (filas) => `<table role="presentation" width="100%" cellpadding="0
 
 const recortar = (s, n = 600) => (s.length > n ? s.slice(0, n) + "…" : s);
 
-// conMedia: el reporte.html (con <img> y <video>); sin él, el email.
+// conMedia: con capturas y videos dentro; sin él, el email sin MEDIA_URL.
 function armarHtml(conMedia) {
 const queFallo = [
   ...fallosMaestro.map((f) => ({
@@ -274,31 +296,37 @@ const queFallo = [
           ? ""
           : conMedia
           ? `<div style="font-size:12px;color:${C.suave};margin:8px 0 4px">Pantalla en el momento del fallo:</div>
-             <img src="media/${esc(f.flujo)}.png" alt="Captura de ${esc(f.flujo)}" style="max-width:240px;width:100%;border:1px solid ${C.linea};border-radius:6px">`
+             <img src="${esc(urlMedia(`${f.flujo}.png`))}" alt="Captura de ${esc(f.flujo)}" style="max-width:240px;width:100%;border:1px solid ${C.linea};border-radius:6px">`
           : `<div style="font-size:12px;color:${C.suave};margin-top:6px">Va adjunta la captura de la pantalla en el momento del fallo.</div>`
       }
     </div>`
   )
   .join("");
 
-const seccionVideos = !videosFlujos.length
+const seccionVideos = !videosVisibles.length
   ? ""
   : conMedia
   ? seccion(
       "Videos del simulador",
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${videosFlujos
-        .map(
-          (v) => `<td valign="top" style="padding:4px;${fuente};font-size:12px;color:${C.suave}">
-            <div style="margin-bottom:4px">${esc(nombreFlujo[v.flujo] || v.flujo)}</div>
-            <video src="media/${esc(v.flujo)}.mp4" controls preload="metadata" style="width:160px;border:1px solid ${C.linea};border-radius:6px"></video>
-          </td>`
-        )
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${videosVisibles
+        .map((v, i) => (i && i % 4 === 0 ? "</tr><tr>" : "") + celdaVideo(v))
         .join("")}</tr></table>`
     )
   : seccion(
       "Videos del simulador",
       `<div style="${fuente};font-size:13px;color:${C.suave}">Hay ${videosFlujos.length} ${videosFlujos.length === 1 ? "video" : "videos"} de los flujos en el artifact <b>reporte</b> de la corrida (abrir reporte.html).</div>`
     );
+
+function celdaVideo(v) {
+  return `<td valign="top" style="padding:4px;${fuente};font-size:12px;color:${C.suave}">
+            <div style="margin-bottom:4px">${esc(nombreFlujo[v.flujo] || v.flujo)}</div>
+            ${
+              v.gif
+                ? `<a href="${esc(urlMedia(`${v.flujo}.gif`))}"><img src="${esc(urlMedia(`${v.flujo}.gif`))}" alt="Video de ${esc(v.flujo)}" width="150" style="width:150px;border:1px solid ${C.linea};border-radius:6px"></a>`
+                : `<video src="${esc(urlMedia(`${v.flujo}.mp4`))}" controls preload="metadata" style="width:150px;border:1px solid ${C.linea};border-radius:6px"></video>`
+            }
+          </td>`;
+}
 
 return `<!doctype html><html><body style="margin:0;background:${C.fondo};padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
@@ -324,7 +352,7 @@ return `<!doctype html><html><body style="margin:0;background:${C.fondo};padding
 }
 
 const html = armarHtml(true);
-const htmlEmail = armarHtml(false);
+const htmlEmail = enLinea ? html : armarHtml(false);
 
 const asunto = todoBien
   ? `✅ AHORA · tests del ${fecha}: todo bien (${pasaron}/${total})`
@@ -357,7 +385,7 @@ if (process.env.ENVIAR_EMAIL === "false") {
       to: destinatarios.map((email) => ({ email })),
       subject: asunto,
       htmlContent: htmlEmail,
-      ...(adjuntos.length && {
+      ...(!enLinea && adjuntos.length && {
         attachment: adjuntos.map((a) => ({
           name: `${a.flujo}.png`,
           content: fs.readFileSync(a.archivo).toString("base64"),

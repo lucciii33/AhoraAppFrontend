@@ -138,9 +138,11 @@ jobs:
         working-directory: backend
         # preparar-ci se niega a correr si la base no es de pruebas, así el
         # seed (que recrea el contenido) nunca toca la base real.
+        # --force: la base de pruebas ya tiene contenido de la corrida
+        # anterior y sin él el seed se niega y corta el CI.
         run: |
           node backend/scripts/preparar-ci.js
-          node backend/seed/seed.js
+          node backend/seed/seed.js --force
       - name: Backend · levantar
         working-directory: backend
         run: |
@@ -247,6 +249,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend, app, simulador]
     if: always()
+    permissions:
+      contents: write # para subir capturas y videos a la rama ci-media
+    env:
+      # Carpeta de esta corrida en la rama ci-media (pública: el email carga
+      # de ahí las capturas y los GIF de los videos).
+      MEDIA_URL: https://raw.githubusercontent.com/${{ github.repository }}/ci-media/${{ github.run_id }}/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -263,7 +271,41 @@ jobs:
             [ -d "$d/resultados" ] && cp -R "$d/resultados/." resultados/ || cp -R "$d." resultados/
           done
           ls -R resultados | head -50
-      - name: Armar y mandar el reporte
+      - name: ffmpeg (videos a GIF)
+        continue-on-error: true # si falla, el email sale igual
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Armar el reporte (capturas y GIF en media/)
+        env:
+          RESULTADOS: resultados
+          ENVIAR_EMAIL: "false"
+        run: node .github/scripts/reporte.mjs
+      - name: Subir capturas y videos a la rama ci-media
+        continue-on-error: true # si falla, el email sale igual
+        # Cada corrida va en su carpeta; se guardan las de los últimos 14
+        # días. La rama se rehace en un solo commit para que no crezca.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls resultados/media/*.png resultados/media/*.gif > /dev/null 2>&1 || { echo "Sin capturas ni videos."; exit 0; }
+          PUB="$RUNNER_TEMP/ci-media"
+          mkdir -p "$PUB" && cd "$PUB"
+          git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin ci-media; then git checkout -q FETCH_HEAD; fi
+          # Borrar las corridas de hace más de 14 días (cada carpeta guarda su fecha).
+          LIMITE=$(date -u -d '14 days ago' +%Y-%m-%d)
+          for d in */; do
+            [ -f "$d/fecha" ] && [ "$(cat "$d/fecha")" \< "$LIMITE" ] && rm -rf "$d"
+          done
+          mkdir -p "$GITHUB_RUN_ID"
+          cp "$GITHUB_WORKSPACE"/resultados/media/*.png "$GITHUB_WORKSPACE"/resultados/media/*.gif "$GITHUB_RUN_ID/" 2>/dev/null || true
+          date -u +%Y-%m-%d > "$GITHUB_RUN_ID/fecha"
+          git checkout -q --orphan nueva
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -q -m "Capturas y videos de los tests diarios"
+          git push -q -f origin nueva:ci-media
+      - name: Mandar el reporte
         env:
           RESULTADOS: resultados
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
